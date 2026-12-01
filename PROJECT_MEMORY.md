@@ -4,8 +4,9 @@
 
 Research Atlas helps a researcher discover papers, compare ranking results,
 inspect evidence-backed notes, and explore a landscape of related papers.
-The current user journey is documented in `README.md` and implemented in
-`frontend/src/components/atlas-workspace.tsx`.
+The workspace journey is implemented in
+`frontend/src/components/atlas-workspace.tsx`; `README.md` has the product
+overview and local run commands.
 
 ## Architecture and entry points
 
@@ -38,15 +39,18 @@ The current user journey is documented in `README.md` and implemented in
 ## Decisions and constraints
 
 - The default keyword ranking path works without the optional ML extra;
-  `README.md` documents the cross-encoder toggle. The reason for the original
-  model choice is not recorded here.
+  `backend/app/core/config.py` defines the cross-encoder toggle. The reason
+  for the original model choice is not recorded here.
 - Without `REDIS_URL`, job state remains in the API process for local use;
-  the Docker stack uses Redis and a worker, as documented in `README.md`.
+  `backend/app/main.py` selects the manager and `docker-compose.yml` defines
+  Redis and a worker.
 - Keep `.env` and API keys outside Git; `.env.example` lists configuration.
 
 ## Known pitfalls
 
 - The local backend check assumes `backend/.venv` exists. Install
   `pip install -e '.[dev]'` in that environment if it is missing.
-- The landscape stage needs at least two successful paper extractions, as
-  documented in `README.md`.
+- The landscape stage needs at least two successful paper extractions; see
+  `backend/app/services/landscape_service.py`.
+- A stale `frontend/.next/cache/turbopack` caused a local build to fail with a
+  missing `.sst` file. Move `.next` aside and rebuild if this recurs.
