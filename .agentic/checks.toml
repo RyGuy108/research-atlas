@@ -1,0 +1,33 @@
+version = 1
+
+[[checks]]
+name = "backend-ruff"
+cwd = "backend"
+argv = [".venv/bin/ruff", "check", "app", "tests", "migrations"]
+
+[[checks]]
+name = "backend-mypy"
+cwd = "backend"
+argv = [".venv/bin/mypy", "app"]
+
+[[checks]]
+name = "backend-pytest"
+cwd = "backend"
+argv = [".venv/bin/pytest"]
+timeout_seconds = 1200
+
+[[checks]]
+name = "frontend-lint"
+cwd = "frontend"
+argv = ["npm", "run", "lint"]
+
+[[checks]]
+name = "frontend-typecheck"
+cwd = "frontend"
+argv = ["npm", "run", "typecheck"]
+
+[[checks]]
+name = "frontend-build"
+cwd = "frontend"
+argv = ["npm", "run", "build"]
+timeout_seconds = 1200
