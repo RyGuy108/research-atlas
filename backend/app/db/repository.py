@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import Select, and_, or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -231,7 +231,7 @@ class ResearchRepository:
             conditions.append(PaperModel.arxiv_id == paper.arxiv_id)
 
         source_pairs = [(source.provider.value, source.identifier) for source in paper.sources]
-        source_match: Select[tuple[UUID]] = select(PaperSourceModel.paper_id).where(
+        source_match = select(PaperSourceModel.paper_id).where(
             or_(
                 *(
                     (PaperSourceModel.provider == provider)
