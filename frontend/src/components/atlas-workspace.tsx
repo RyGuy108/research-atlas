@@ -320,44 +320,46 @@ export function AtlasWorkspace() {
         <div className="workspace">
           <PaperResults outcome={search} />
 
-          <section className="actionPanel" aria-labelledby="extract-heading">
-            <div>
-              <p className="eyebrow">Stage three</p>
-              <h2 id="extract-heading">Read the shortlist with an LLM</h2>
-              <p>
-                Extract problems, methods, results, contributions, and limitations. Every claim
-                must include an exact quote from the title or abstract.
-              </p>
-            </div>
-            <div className="actionControls">
-              <label>
-                Papers to read
-                <select
-                  value={extractionLimit}
-                  onChange={(event) => setExtractionLimit(Number(event.target.value))}
+          {search.results.length > 0 && (
+            <section className="actionPanel" aria-labelledby="extract-heading">
+              <div>
+                <p className="eyebrow">Stage three</p>
+                <h2 id="extract-heading">Read the shortlist with an LLM</h2>
+                <p>
+                  Extract problems, methods, results, contributions, and limitations. Every claim
+                  must include an exact quote from the title or abstract.
+                </p>
+              </div>
+              <div className="actionControls">
+                <label>
+                  Papers to read
+                  <select
+                    value={extractionLimit}
+                    onChange={(event) => setExtractionLimit(Number(event.target.value))}
+                  >
+                    {[2, 3, 5, 8].map((limit) => (
+                      <option disabled={limit > search.results.length} key={limit} value={limit}>
+                        Top {limit}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  className="secondaryButton"
+                  disabled={isBusy}
+                  onClick={handleExtraction}
+                  type="button"
                 >
-                  {[2, 3, 5, 8].map((limit) => (
-                    <option disabled={limit > search.results.length} key={limit} value={limit}>
-                      Top {limit}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                className="secondaryButton"
-                disabled={isBusy}
-                onClick={handleExtraction}
-                type="button"
-              >
-                {running === "extract"
-                  ? "Reading papers…"
-                  : extractions
-                    ? "Run extraction again"
-                    : "Extract evidence"}
-              </button>
-              <small>Uses the configured OpenAI model and records token usage.</small>
-            </div>
-          </section>
+                  {running === "extract"
+                    ? "Reading papers…"
+                    : extractions
+                      ? "Run extraction again"
+                      : "Extract evidence"}
+                </button>
+                <small>Uses the configured OpenAI model and records token usage.</small>
+              </div>
+            </section>
+          )}
 
           {extractions && <ExtractionNotes batch={extractions} />}
 

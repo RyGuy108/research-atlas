@@ -29,7 +29,7 @@ overview and local run commands.
 - Python 3.12 or newer is required. Install backend development dependencies
   in `backend/.venv`; install frontend dependencies with `npm ci` in `frontend`.
 - `make check` runs backend Ruff, mypy, pytest, then frontend ESLint, TypeScript,
-  and a production Next.js build. `.agentic/checks.toml` declares those same
+  Vitest, and a production Next.js build. `.agentic/checks.toml` declares those same
   commands separately so failures have focused evidence.
 - `.github/workflows/ci.yml` runs those checks on pull requests and `main`,
   plus both Docker image builds. Local checks do not replace CI.
