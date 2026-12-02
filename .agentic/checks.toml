@@ -27,6 +27,11 @@ cwd = "frontend"
 argv = ["npm", "run", "typecheck"]
 
 [[checks]]
+name = "frontend-test"
+cwd = "frontend"
+argv = ["npm", "test"]
+
+[[checks]]
 name = "frontend-build"
 cwd = "frontend"
 argv = ["npm", "run", "build"]

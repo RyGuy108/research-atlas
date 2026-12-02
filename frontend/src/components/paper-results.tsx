@@ -16,7 +16,11 @@ export function PaperResults({ outcome }: { outcome: SearchOutcome }) {
       <div className="sectionHeading">
         <div>
           <p className="eyebrow">Ranked reading list</p>
-          <h2 id="papers-heading">{outcome.results.length} papers worth a closer look</h2>
+          <h2 id="papers-heading">
+            {outcome.results.length === 0
+              ? "No papers matched this search"
+              : `${outcome.results.length} papers worth a closer look`}
+          </h2>
         </div>
         <dl className="diagnostics" aria-label="Search diagnostics">
           <div><dt>Retrieved</dt><dd>{providerTotal}</dd></div>
@@ -29,6 +33,19 @@ export function PaperResults({ outcome }: { outcome: SearchOutcome }) {
       {outcome.diagnostics.warnings.length > 0 && (
         <div className="notice notice--warning" role="status">
           {outcome.diagnostics.warnings.join(" ")}
+        </div>
+      )}
+
+      {outcome.results.length === 0 && (
+        <div className="emptyResults">
+          <p>
+            None of the providers returned a paper for <strong>{outcome.topic}</strong> with the
+            current filters.
+          </p>
+          <ul>
+            <li>Broaden the query: use fewer or more general keywords.</li>
+            <li>Widen the year range: set an earlier year in Since.</li>
+          </ul>
         </div>
       )}
 
