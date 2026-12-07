@@ -1,0 +1,53 @@
+import { expect, test } from "@playwright/test";
+
+const topic = "How do researchers evaluate deception in multi-agent systems?";
+
+test("the queued pipeline saves a deduplicated review that reopens after refresh", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("searchbox", { name: "Research topic" }).fill(topic);
+  await page.getByRole("checkbox", { name: "Run all stages" }).check();
+  await page.getByRole("button", { name: "Build atlas" }).click();
+
+  await expect(page.locator(".jobProgress")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "3 papers worth a closer look" })).toBeVisible();
+  await expect(page.locator(".diagnostics > div").filter({ hasText: "Retrieved" }).locator("dd"))
+    .toHaveText("4");
+  await expect(page.locator(".diagnostics > div").filter({ hasText: "Deduplicated" }).locator("dd"))
+    .toHaveText("3");
+  await expect(page.getByRole("heading", { name: "A field, organized by evidence." }))
+    .toBeVisible();
+  await expect(page).toHaveURL(/\?search=[0-9a-f-]+$/);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "3 papers worth a closer look" })).toBeVisible();
+  await expect(page.locator(".paperCard")).toHaveCount(3);
+});
+
+test("a provider error leaves partial results and a new search recovers", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("searchbox", { name: "Research topic" })
+    .fill(`${topic} [provider-error]`);
+  await page.getByRole("button", { name: "Find papers" }).click();
+
+  await expect(page.getByRole("status").filter({ hasText: "offline OpenAlex fixture returned an error" }))
+    .toBeVisible();
+  await expect(page.getByRole("heading", { name: "2 papers worth a closer look" })).toBeVisible();
+
+  await page.getByRole("searchbox", { name: "Research topic" }).fill(topic);
+  await page.getByRole("button", { name: "Find papers" }).click();
+  await expect(page.getByRole("heading", { name: "3 papers worth a closer look" })).toBeVisible();
+  await expect(page.getByText("offline OpenAlex fixture returned an error")).toHaveCount(0);
+});
+
+test("refresh reconnects to a queued or running pipeline job", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("searchbox", { name: "Research topic" }).fill(topic);
+  await page.getByRole("checkbox", { name: "Run all stages" }).check();
+  await page.getByRole("button", { name: "Build atlas" }).click();
+  await expect(page).toHaveURL(/\?job=[0-9a-f-]+$/);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "A field, organized by evidence." }))
+    .toBeVisible();
+  await expect(page).toHaveURL(/\?search=[0-9a-f-]+$/);
+});

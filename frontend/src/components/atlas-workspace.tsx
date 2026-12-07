@@ -12,6 +12,8 @@ import {
   buildLandscape,
   createSearch,
   extractPapers,
+  getPipelineJob,
+  getSearch,
   startPipelineJob,
   subscribePipelineJob,
   type ExtractionBatch,
@@ -53,6 +55,31 @@ export function AtlasWorkspace() {
   const closeJobStream = useRef<(() => void) | null>(null);
 
   useEffect(() => () => closeJobStream.current?.(), []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const jobId = params.get("job");
+    const searchId = params.get("search");
+    let active = true;
+    if (jobId) {
+      void getPipelineJob(jobId).then((snapshot) => {
+        if (!active) return;
+        applyJobSnapshot(snapshot);
+        if (snapshot.status === "queued" || snapshot.status === "running") {
+          closeJobStream.current = subscribePipelineJob(jobId, applyJobSnapshot);
+        }
+      }).catch((loadError: unknown) => {
+        if (active) setError(errorMessage(loadError));
+      });
+    } else if (searchId) {
+      void getSearch(searchId).then((saved) => {
+        if (active) setSearch(saved);
+      }).catch((loadError: unknown) => {
+        if (active) setError(errorMessage(loadError));
+      });
+    }
+    return () => { active = false; };
+  }, []);
 
   const jobIsRunning = job?.status === "queued" || job?.status === "running";
   const isBusy = running !== null || jobIsRunning;
@@ -122,6 +149,9 @@ export function AtlasWorkspace() {
     if (snapshot.status === "failed") {
       setError(snapshot.error ?? "The pipeline stopped before it completed.");
     }
+    if (snapshot.status === "succeeded" && snapshot.artifacts.search) {
+      window.history.replaceState(null, "", `?search=${snapshot.artifacts.search.search_id}`);
+    }
   }
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -149,6 +179,7 @@ export function AtlasWorkspace() {
           extraction_limit: extractionLimit,
         });
         setJob(created);
+        window.history.replaceState(null, "", `?job=${created.job_id}`);
         closeJobStream.current = subscribePipelineJob(created.job_id, applyJobSnapshot);
         return;
       }
@@ -159,6 +190,7 @@ export function AtlasWorkspace() {
         filters: { year_from: yearFrom, max_candidates: maxCandidates },
       });
       setSearch(outcome);
+      window.history.replaceState(null, "", `?search=${outcome.search_id}`);
     } catch (requestError) {
       setFailedStage("search");
       setError(errorMessage(requestError));
@@ -319,6 +351,7 @@ export function AtlasWorkspace() {
 
       {search && (
         <div className="workspace">
+          <p role="status">This search is saved. Reload or bookmark this URL to reopen its ranked papers.</p>
           <PaperResults outcome={search} />
 
           <ExtractionPanel

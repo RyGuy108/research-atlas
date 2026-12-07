@@ -27,4 +27,29 @@ python -m pip install -e '.[dev]'
 uvicorn app.main:app --reload
 ```
 
-In another terminal, run `cd frontend && npm ci && npm run dev` from the repository root. Run `make check` for local verification. See [Deployment](DEPLOYMENT.md) for production configuration and operations.
+Run the frontend in a second terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+See [Deployment](DEPLOYMENT.md) for production configuration and operations.
+
+## Verify
+
+```bash
+make check
+```
+
+### Reproduce the browser flow without paid APIs
+
+The browser suite uses a separate Docker Compose project with PostgreSQL, Redis, the real API and worker, and a test-only set of paper, extraction, and synthesis fixtures. It exercises a complete queued search, progress, merged duplicate papers, a saved search that reopens after refresh, and a provider error followed by a retry. `OFFLINE_DEMO` is accepted only with `APP_ENV=test`; the suite never calls a paid model or a live paper provider.
+
+```bash
+cd frontend && npm ci && npx playwright install chromium && cd ..
+./scripts/e2e.sh
+```
+
+The script uses loopback ports 13000 and 18000 and removes its own containers and volumes on exit. GitHub Actions runs the same script in the `browser` CI job and uploads Playwright traces when it fails. For a manual demonstration, start the isolated stack with `docker compose -p research-atlas-e2e -f docker-compose.yml -f docker-compose.e2e.yml up --build -d --wait`, open <http://127.0.0.1:13000>, and search for “How do researchers evaluate deception in multi-agent systems?” with **Run all stages** selected. The result URL can be bookmarked and reopened. Append `[provider-error]` to the topic to see partial results from an offline provider error, then remove the marker and search again. Stop the manual stack with the same Compose files and `down --volumes`.

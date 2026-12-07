@@ -10,6 +10,12 @@ from app.core.config import Settings
 from app.db.repository import ResearchRepository
 from app.db.session import get_session
 from app.extractors.openai import OpenAIPaperExtractor
+from app.offline_demo import (
+    OfflineArxivProvider,
+    OfflineExtractor,
+    OfflineOpenAlexProvider,
+    OfflineSynthesizer,
+)
 from app.providers.arxiv import ArxivProvider
 from app.providers.base import PaperSearchProvider
 from app.providers.openalex import OpenAlexProvider
@@ -41,12 +47,17 @@ async def get_search_service(
         httpx.AsyncClient(base_url=settings.openalex_base_url, timeout=timeout) as openalex_client,
         session.begin(),
     ):
-        providers: list[PaperSearchProvider] = [ArxivProvider(arxiv_client)]
-        openalex_key = (
-            settings.openalex_api_key.get_secret_value() if settings.openalex_api_key else None
-        )
-        if openalex_key:
-            providers.append(OpenAlexProvider(openalex_client, api_key=openalex_key))
+        if settings.offline_demo:
+            providers: list[PaperSearchProvider] = [
+                OfflineArxivProvider(), OfflineOpenAlexProvider(),
+            ]
+        else:
+            providers = [ArxivProvider(arxiv_client)]
+            openalex_key = (
+                settings.openalex_api_key.get_secret_value() if settings.openalex_api_key else None
+            )
+            if openalex_key:
+                providers.append(OpenAlexProvider(openalex_client, api_key=openalex_key))
 
         semantic_ranker = _semantic_ranker(request, settings)
         yield SearchService(
@@ -78,6 +89,14 @@ async def get_extraction_service(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AsyncIterator[ExtractionService]:
     settings: Settings = request.app.state.settings
+    if settings.offline_demo:
+        async with session.begin():
+            yield ExtractionService(
+                extractor=OfflineExtractor(),
+                store=ResearchRepository(session),
+                max_concurrency=settings.extraction_concurrency,
+            )
+        return
     api_key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else None
     if not api_key:
         raise HTTPException(
@@ -110,7 +129,10 @@ async def get_landscape_service(
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AsyncIterator[LandscapeService]:
     settings: Settings = request.app.state.settings
-    api_key = settings.openai_api_key.get_secret_value() if settings.openai_api_key else None
+    api_key = (
+        settings.openai_api_key.get_secret_value()
+        if settings.openai_api_key and not settings.offline_demo else None
+    )
     client = (
         AsyncOpenAI(
             api_key=api_key,
@@ -120,7 +142,7 @@ async def get_landscape_service(
         if api_key
         else None
     )
-    synthesizer = (
+    synthesizer = OfflineSynthesizer() if settings.offline_demo else (
         OpenAILandscapeSynthesizer(
             client,
             model=settings.openai_model,

@@ -26,6 +26,7 @@ from app.domain.landscape import (
 )
 from app.domain.paper import Author, Paper, PaperProvider, PaperSource
 from app.domain.search import SearchRequest
+from app.domain.search_result import SearchOutcome
 from app.services.paper_normalizer import canonical_paper_key, normalize_paper
 
 
@@ -42,6 +43,19 @@ class ResearchRepository:
         self._session.add(search)
         await self._session.flush()
         return search.id
+
+    async def save_search_outcome(self, outcome: SearchOutcome) -> None:
+        search = await self._session.get(SearchModel, outcome.search_id)
+        if search is None:
+            raise ValueError("Search does not exist")
+        search.outcome = outcome.model_dump(mode="json")
+        await self._session.flush()
+
+    async def get_search_outcome(self, search_id: UUID) -> SearchOutcome | None:
+        search = await self._session.get(SearchModel, search_id)
+        if search is None or search.outcome is None:
+            return None
+        return SearchOutcome.model_validate(search.outcome)
 
     async def upsert_paper(self, raw_paper: Paper) -> PaperModel:
         paper = normalize_paper(raw_paper)

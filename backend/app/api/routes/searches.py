@@ -3,6 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
     get_extraction_service,
@@ -10,6 +11,8 @@ from app.api.dependencies import (
     get_search_service,
 )
 from app.api.security import require_write_access
+from app.db.repository import ResearchRepository
+from app.db.session import get_session
 from app.domain.extraction import ExtractionBatch
 from app.domain.landscape import ResearchLandscape
 from app.domain.search import SearchRequest
@@ -43,6 +46,17 @@ async def create_search(
         return await service.search(request)
     except SearchUnavailableError as error:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
+
+
+@router.get("/{search_id}", response_model=SearchOutcome)
+async def get_search(
+    search_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> SearchOutcome:
+    outcome = await ResearchRepository(session).get_search_outcome(search_id)
+    if outcome is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Search not found")
+    return outcome
 
 
 @router.post(

@@ -17,7 +17,14 @@ from app.domain.job import (
 )
 from app.domain.landscape import ResearchLandscape
 from app.domain.search_result import SearchOutcome
+from app.extractors.base import PaperExtractor
 from app.extractors.openai import OpenAIPaperExtractor
+from app.offline_demo import (
+    OfflineArxivProvider,
+    OfflineExtractor,
+    OfflineOpenAlexProvider,
+    OfflineSynthesizer,
+)
 from app.providers.arxiv import ArxivProvider
 from app.providers.base import PaperSearchProvider
 from app.providers.openalex import OpenAlexProvider
@@ -27,6 +34,7 @@ from app.services.extraction_service import ExtractionService
 from app.services.landscape_clusterer import LandscapeClusterer
 from app.services.landscape_service import LandscapeService
 from app.services.search_service import SearchService
+from app.synthesizers.base import LandscapeSynthesizer
 from app.synthesizers.openai import OpenAILandscapeSynthesizer
 
 ProgressReporter = Callable[[PipelineProgress], Awaitable[None]]
@@ -75,24 +83,37 @@ class AtlasPipelineRunner:
             )
         )
 
-        api_key = (
-            self._settings.openai_api_key.get_secret_value()
-            if self._settings.openai_api_key
-            else None
-        )
-        if not api_key:
-            raise RuntimeError("OPENAI_API_KEY is required for the end-to-end pipeline")
-
-        client = AsyncOpenAI(
-            api_key=api_key,
-            timeout=self._settings.llm_timeout_seconds,
-            max_retries=self._settings.openai_max_retries,
-        )
+        client: AsyncOpenAI | None = None
+        if self._settings.offline_demo:
+            extractor: PaperExtractor = OfflineExtractor()
+            synthesizer: LandscapeSynthesizer = OfflineSynthesizer()
+        else:
+            api_key = (
+                self._settings.openai_api_key.get_secret_value()
+                if self._settings.openai_api_key else None
+            )
+            if not api_key:
+                raise RuntimeError("OPENAI_API_KEY is required for the end-to-end pipeline")
+            client = AsyncOpenAI(
+                api_key=api_key,
+                timeout=self._settings.llm_timeout_seconds,
+                max_retries=self._settings.openai_max_retries,
+            )
+            extractor = OpenAIPaperExtractor(
+                client,
+                model=self._settings.openai_model,
+                max_output_tokens=self._settings.extraction_max_output_tokens,
+            )
+            synthesizer = OpenAILandscapeSynthesizer(
+                client,
+                model=self._settings.openai_model,
+                max_output_tokens=self._settings.landscape_max_output_tokens,
+            )
         try:
             extractions = await self._extract(
                 search.search_id,
                 request.extraction_limit,
-                client,
+                extractor,
             )
             extraction_artifacts = PipelineArtifacts(
                 search=search,
@@ -106,9 +127,10 @@ class AtlasPipelineRunner:
                     artifacts=extraction_artifacts,
                 )
             )
-            landscape = await self._map(search.search_id, client)
+            landscape = await self._map(search.search_id, synthesizer)
         finally:
-            await client.close()
+            if client is not None:
+                await client.close()
 
         return PipelineArtifacts(
             search=search,
@@ -130,14 +152,18 @@ class AtlasPipelineRunner:
             self._sessions() as session,
             session.begin(),
         ):
-            providers: list[PaperSearchProvider] = [ArxivProvider(arxiv_client)]
-            openalex_key = (
-                self._settings.openalex_api_key.get_secret_value()
-                if self._settings.openalex_api_key
-                else None
-            )
-            if openalex_key:
-                providers.append(OpenAlexProvider(openalex_client, api_key=openalex_key))
+            if self._settings.offline_demo:
+                providers: list[PaperSearchProvider] = [
+                    OfflineArxivProvider(), OfflineOpenAlexProvider(),
+                ]
+            else:
+                providers = [ArxivProvider(arxiv_client)]
+                openalex_key = (
+                    self._settings.openalex_api_key.get_secret_value()
+                    if self._settings.openalex_api_key else None
+                )
+                if openalex_key:
+                    providers.append(OpenAlexProvider(openalex_client, api_key=openalex_key))
 
             service = SearchService(
                 providers=providers,
@@ -153,21 +179,17 @@ class AtlasPipelineRunner:
         self,
         search_id: UUID,
         limit: int,
-        client: AsyncOpenAI,
+        extractor: PaperExtractor,
     ) -> ExtractionBatch:
         async with self._sessions() as session, session.begin():
             service = ExtractionService(
-                extractor=OpenAIPaperExtractor(
-                    client,
-                    model=self._settings.openai_model,
-                    max_output_tokens=self._settings.extraction_max_output_tokens,
-                ),
+                extractor=extractor,
                 store=ResearchRepository(session),
                 max_concurrency=self._settings.extraction_concurrency,
             )
             return await service.extract_search(search_id, limit=limit)
 
-    async def _map(self, search_id: UUID, client: AsyncOpenAI) -> ResearchLandscape:
+    async def _map(self, search_id: UUID, synthesizer: LandscapeSynthesizer) -> ResearchLandscape:
         async with self._sessions() as session, session.begin():
             service = LandscapeService(
                 store=ResearchRepository(session),
@@ -175,10 +197,6 @@ class AtlasPipelineRunner:
                     max_clusters=self._settings.landscape_max_clusters,
                     similarity_threshold=self._settings.landscape_similarity_threshold,
                 ),
-                synthesizer=OpenAILandscapeSynthesizer(
-                    client,
-                    model=self._settings.openai_model,
-                    max_output_tokens=self._settings.landscape_max_output_tokens,
-                ),
+                synthesizer=synthesizer,
             )
             return await service.build(search_id)

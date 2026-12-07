@@ -29,6 +29,7 @@ class SearchModel(Base):
     topic: Mapped[str] = mapped_column(String(240))
     filters: Mapped[dict[str, Any]] = mapped_column(JSON)
     strategies: Mapped[list[str]] = mapped_column(JSON)
+    outcome: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     results: Mapped[list[SearchResultModel]] = relationship(
