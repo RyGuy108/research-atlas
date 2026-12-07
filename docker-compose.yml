@@ -33,7 +33,6 @@ services:
         INSTALL_ML: ${INSTALL_ML:-false}
     environment:
       APP_ENV: ${APP_ENV:-development}
-      OFFLINE_DEMO: ${OFFLINE_DEMO:-false}
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
       OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -66,7 +65,6 @@ services:
     command: python -m app.worker
     environment:
       APP_ENV: ${APP_ENV:-development}
-      OFFLINE_DEMO: ${OFFLINE_DEMO:-false}
       OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5-mini}

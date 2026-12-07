@@ -40,13 +40,34 @@ test("a provider error leaves partial results and a new search recovers", async 
 });
 
 test("refresh reconnects to a queued or running pipeline job", async ({ page }) => {
+  const jobEvents = "**/api/v1/pipeline-jobs/*/events";
+  await page.route(jobEvents, (route) => route.abort());
+
   await page.goto("/");
   await page.getByRole("searchbox", { name: "Research topic" }).fill(topic);
   await page.getByRole("checkbox", { name: "Run all stages" }).check();
   await page.getByRole("button", { name: "Build atlas" }).click();
   await expect(page).toHaveURL(/\?job=[0-9a-f-]+$/);
 
+  await page.unroute(jobEvents);
+  await page.route("**/api/v1/pipeline-jobs/*", async (route) => {
+    const response = await route.fetch();
+    const snapshot = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...snapshot,
+        status: "running",
+        stage: "map",
+        message: "Mapping the field",
+        artifacts: { search: null, extractions: null, landscape: null },
+      },
+    });
+  }, { times: 1 });
+
+  const reconnect = page.waitForRequest((request) => request.url().endsWith("/events"));
   await page.reload();
+  await reconnect;
   await expect(page.getByRole("heading", { name: "A field, organized by evidence." }))
     .toBeVisible();
   await expect(page).toHaveURL(/\?search=[0-9a-f-]+$/);

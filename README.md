@@ -45,7 +45,7 @@ make check
 
 ### Reproduce the browser flow without paid APIs
 
-The browser suite uses a separate Docker Compose project with PostgreSQL, Redis, the real API and worker, and a test-only set of paper, extraction, and synthesis fixtures. It exercises a complete queued search, progress, merged duplicate papers, a saved search that reopens after refresh, and a provider error followed by a retry. `OFFLINE_DEMO` is accepted only with `APP_ENV=test`; the suite never calls a paid model or a live paper provider.
+The browser suite uses a separate Docker Compose project with PostgreSQL, Redis, the real API and worker, and a test-only set of paper, extraction, and synthesis fixtures. It exercises a complete queued search, progress, merged duplicate papers, a saved search that reopens after refresh, a reconnect to a running job after refresh, and a provider error followed by a retry. `OFFLINE_DEMO` is accepted only with `APP_ENV=test`; the suite never calls a paid model or a live paper provider.
 
 ```bash
 cd frontend && npm ci && npx playwright install chromium && cd ..
