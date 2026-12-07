@@ -1,63 +1,30 @@
 # Research Atlas
 
-Research Atlas is a conference-aware paper discovery and evaluation workspace. I made this in mind to retrieve academic papers, compare ranking strategies, and turn a field of your choice into an interactive map.
+Research Atlas searches arXiv and OpenAlex, ranks and deduplicates papers, and turns a selected set of results into a research landscape. Saved searches can also be used to compare ranking methods against human relevance judgments.
 
-## Evaluation and operations
+## How it works
 
-Human relevance judgments can be recorded from the evidence notebook or API against any persisted search. Research Atlas saves each evaluation run and reports Recall@K, reciprocal rank, and nDCG so ranking changes can be compared with repeatable metrics rather than screenshots or intuition.
-
-The production API adds JSON request logs, traceable `X-Request-ID` response headers, Prometheus metrics at `/api/v1/metrics`, and optional `X-API-Key` protection for mutating endpoints. See [DEPLOYMENT.md](DEPLOYMENT.md) for the service topology, secrets, release sequence, and operational checks.
-
-## Database migrations
-
-PostgreSQL stores searches, canonical papers, provider identifiers, ranked results, structured extractions, and synthesized landscapes. Apply migrations after configuring `DATABASE_URL`:
-
-```bash
-make migrate
-```
-
-Docker Compose applies the migration automatically before the API starts.
-
-## Repository layout
-
-```text
-backend/   FastAPI service and Python domain logic
-frontend/  Next.js web application
-```
+The [Next.js frontend](frontend) submits jobs to a [FastAPI backend](backend). A Python worker takes jobs from Redis, queries the providers, and writes progress that the API streams back via server-sent events. PostgreSQL stores canonical papers, provider IDs, results, extractions, and saved landscapes. Extraction and synthesis with OpenAI are opt-in. Relevance judgments are evaluated using Recall@K, reciprocal rank, and nDCG.
 
 ## Run locally
 
-Copy the example environment file, then start the stack:
+Install Docker with Compose and run these commands from the repository root.
 
 ```bash
-cp .env.example .env
+cp -n .env.example .env
 docker compose up --build
 ```
 
-Open the web app at <http://localhost:3000> and the API documentation at <http://localhost:8000/docs>.
+Open the [web app](http://localhost:3000) or [API documentation](http://localhost:8000/docs). Compose starts PostgreSQL and Redis, applies migrations, and starts the API, worker, and web app. See [`.env.example`](.env.example) for optional provider, model, and API settings.
 
-## Run without Docker
-
-The backend requires Python 3.12 or newer:
+For local development without Docker, use Python 3.12+ and Node.js. For persisted searches and background workers, run PostgreSQL and Redis separately, configure `DATABASE_URL` and `REDIS_URL` in the backend environment, run `make migrate` after installing the backend, and start `python -m app.worker` in a separate terminal with the same environment.
 
 ```bash
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e '.[dev]'
+python -m pip install -e '.[dev]'
 uvicorn app.main:app --reload
 ```
 
-Run the frontend in a second terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-## Verify
-
-```bash
-make check
-```
+In another terminal, run `cd frontend && npm ci && npm run dev` from the repository root. Run `make check` for local verification. See [Deployment](DEPLOYMENT.md) for production configuration and operations.
