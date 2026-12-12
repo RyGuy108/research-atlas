@@ -21,6 +21,12 @@ test("the queued pipeline saves a deduplicated review that reopens after refresh
   await page.reload();
   await expect(page.getByRole("heading", { name: "3 papers worth a closer look" })).toBeVisible();
   await expect(page.locator(".paperCard")).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: "Structured notes with source quotes" }))
+    .toBeVisible();
+  await expect(page.locator(".extractionCard")).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: "A field, organized by evidence." }))
+    .toBeVisible();
+  await expect(page.locator(".mapNode")).toHaveCount(3);
 });
 
 test("a provider error leaves partial results and a new search recovers", async ({ page }) => {

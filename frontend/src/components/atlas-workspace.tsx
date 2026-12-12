@@ -9,9 +9,12 @@ import { PaperResults } from "@/components/paper-results";
 import { PipelineProgress, type PipelineStage } from "@/components/pipeline-progress";
 import { ResearchLandscape } from "@/components/research-landscape";
 import {
+  ApiError,
   buildLandscape,
   createSearch,
   extractPapers,
+  getExtractions,
+  getLandscape,
   getPipelineJob,
   getSearch,
   startPipelineJob,
@@ -36,6 +39,15 @@ const automaticStageOrder = {
 function errorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   return "Something unexpected happened. Please try again.";
+}
+
+async function savedOrNull<T>(request: Promise<T>): Promise<T | null> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 export function AtlasWorkspace() {
@@ -72,8 +84,16 @@ export function AtlasWorkspace() {
         if (active) setError(errorMessage(loadError));
       });
     } else if (searchId) {
-      void getSearch(searchId).then((saved) => {
-        if (active) setSearch(saved);
+      void getSearch(searchId).then(async (saved) => {
+        if (!active) return;
+        setSearch(saved);
+        const [savedExtractions, savedLandscape] = await Promise.all([
+          savedOrNull(getExtractions(searchId)),
+          savedOrNull(getLandscape(searchId)),
+        ]);
+        if (!active) return;
+        setExtractions(savedExtractions);
+        setLandscape(savedLandscape);
       }).catch((loadError: unknown) => {
         if (active) setError(errorMessage(loadError));
       });
@@ -351,7 +371,7 @@ export function AtlasWorkspace() {
 
       {search && (
         <div className="workspace">
-          <p role="status">This search is saved. Reload or bookmark this URL to reopen its ranked papers.</p>
+          <p role="status">This review is saved. Reload or bookmark this URL to reopen its papers and any notes or map.</p>
           <PaperResults outcome={search} />
 
           <ExtractionPanel

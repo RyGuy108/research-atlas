@@ -75,6 +75,17 @@ async def extract_search_papers(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error)) from error
 
 
+@router.get("/{search_id}/extractions", response_model=ExtractionBatch)
+async def get_search_extractions(
+    search_id: UUID,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> ExtractionBatch:
+    batch = await ResearchRepository(session).get_extraction_batch(search_id)
+    if batch is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Extractions not found")
+    return batch
+
+
 @router.post(
     "/{search_id}/landscape",
     response_model=ResearchLandscape,

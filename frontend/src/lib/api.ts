@@ -240,6 +240,10 @@ export function getSearch(searchId: string): Promise<SearchOutcome> {
   return requestJson<SearchOutcome>(`/api/v1/searches/${searchId}`);
 }
 
+export function getExtractions(searchId: string): Promise<ExtractionBatch> {
+  return requestJson<ExtractionBatch>(`/api/v1/searches/${searchId}/extractions`);
+}
+
 export function extractPapers(searchId: string, limit: number): Promise<ExtractionBatch> {
   return requestJson<ExtractionBatch>(`/api/v1/searches/${searchId}/extractions`, {
     method: "POST",

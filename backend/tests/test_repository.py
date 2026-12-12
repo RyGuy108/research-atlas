@@ -126,14 +126,29 @@ async def test_repository_lists_ranked_targets_and_upserts_extraction() -> None:
         await repository.save_landscape(landscape)
 
     async with factory() as session:
-        stored_landscape = await ResearchRepository(session).get_landscape(search_id)
+        reopened = ResearchRepository(session)
+        stored_extractions = await reopened.get_extraction_batch(search_id)
+        stored_landscape = await reopened.get_landscape(search_id)
 
-    await engine.dispose()
     assert len(targets) == 1
     assert targets[0].rank == 1
     assert targets[0].paper.title == "Adaptive Retrieval"
     assert landscape_papers[0].extraction == _extraction_run().extraction
+    assert stored_extractions is not None
+    assert stored_extractions.requested_count == 1
+    assert stored_extractions.failures == ()
+    assert stored_extractions.completed[0].run == _extraction_run()
+    assert stored_extractions.usage == _extraction_run().usage
     assert stored_landscape == landscape
+
+    async with factory.begin() as session:
+        await ResearchRepository(session).save_extraction(
+            search_id, targets[0].paper_id, _extraction_run()
+        )
+    async with factory() as session:
+        assert await ResearchRepository(session).get_landscape(search_id) is None
+
+    await engine.dispose()
 
 
 def _paper(provider: PaperProvider, identifier: str, citation_count: int) -> Paper:

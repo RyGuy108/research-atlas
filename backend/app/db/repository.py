@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -15,7 +15,14 @@ from app.db.models import (
     SearchResultModel,
 )
 from app.domain.evaluation import RankingEvaluationRun
-from app.domain.extraction import ExtractionRun, ExtractionTarget, PaperExtraction
+from app.domain.extraction import (
+    CompletedExtraction,
+    ExtractionBatch,
+    ExtractionRun,
+    ExtractionTarget,
+    ExtractionUsage,
+    PaperExtraction,
+)
 from app.domain.landscape import (
     ClusteredLandscape,
     LandscapePaper,
@@ -171,9 +178,12 @@ class ResearchRepository:
         stored.output_tokens = run.usage.output_tokens
         stored.total_tokens = run.usage.total_tokens
         stored.elapsed_ms = run.elapsed_ms
+        await self._session.execute(
+            delete(ResearchLandscapeModel).where(ResearchLandscapeModel.search_id == search_id)
+        )
         await self._session.flush()
 
-    async def list_landscape_papers(self, search_id: UUID) -> list[LandscapePaper]:
+    async def get_extraction_batch(self, search_id: UUID) -> ExtractionBatch | None:
         statement = (
             select(PaperExtractionModel, PaperModel.title, SearchResultModel.rank)
             .join(
@@ -188,14 +198,52 @@ class ResearchRepository:
             .order_by(SearchResultModel.rank)
         )
         rows = (await self._session.execute(statement)).all()
-        return [
-            LandscapePaper(
+        if not rows:
+            return None
+        completed = tuple(
+            CompletedExtraction(
                 paper_id=stored.paper_id,
                 rank=rank,
                 title=title,
-                extraction=PaperExtraction.model_validate(stored.extraction),
+                run=ExtractionRun(
+                    extraction=PaperExtraction.model_validate(stored.extraction),
+                    model=stored.model,
+                    prompt_version=stored.prompt_version,
+                    provider_response_id=stored.provider_response_id,
+                    usage=ExtractionUsage(
+                        input_tokens=stored.input_tokens,
+                        output_tokens=stored.output_tokens,
+                        total_tokens=stored.total_tokens,
+                    ),
+                    elapsed_ms=stored.elapsed_ms,
+                ),
             )
             for stored, title, rank in rows
+        )
+        return ExtractionBatch(
+            search_id=search_id,
+            requested_count=len(completed),
+            completed=completed,
+            failures=(),
+            usage=ExtractionUsage(
+                input_tokens=sum(item.run.usage.input_tokens for item in completed),
+                output_tokens=sum(item.run.usage.output_tokens for item in completed),
+                total_tokens=sum(item.run.usage.total_tokens for item in completed),
+            ),
+        )
+
+    async def list_landscape_papers(self, search_id: UUID) -> list[LandscapePaper]:
+        batch = await self.get_extraction_batch(search_id)
+        if batch is None:
+            return []
+        return [
+            LandscapePaper(
+                paper_id=item.paper_id,
+                rank=item.rank,
+                title=item.title,
+                extraction=item.run.extraction,
+            )
+            for item in batch.completed
         ]
 
     async def save_landscape(self, landscape: ResearchLandscape) -> None:
