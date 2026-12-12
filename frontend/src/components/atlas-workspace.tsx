@@ -9,9 +9,14 @@ import { PaperResults } from "@/components/paper-results";
 import { PipelineProgress, type PipelineStage } from "@/components/pipeline-progress";
 import { ResearchLandscape } from "@/components/research-landscape";
 import {
+  ApiError,
   buildLandscape,
   createSearch,
   extractPapers,
+  getExtractions,
+  getLandscape,
+  getPipelineJob,
+  getSearch,
   startPipelineJob,
   subscribePipelineJob,
   type ExtractionBatch,
@@ -36,6 +41,15 @@ function errorMessage(error: unknown): string {
   return "Something unexpected happened. Please try again.";
 }
 
+async function savedOrNull<T>(request: Promise<T>): Promise<T | null> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
 export function AtlasWorkspace() {
   const [topic, setTopic] = useState("adaptive retrieval for small language models");
   const [strategy, setStrategy] = useState<RankingStrategy>("cross_encoder");
@@ -53,6 +67,39 @@ export function AtlasWorkspace() {
   const closeJobStream = useRef<(() => void) | null>(null);
 
   useEffect(() => () => closeJobStream.current?.(), []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const jobId = params.get("job");
+    const searchId = params.get("search");
+    let active = true;
+    if (jobId) {
+      void getPipelineJob(jobId).then((snapshot) => {
+        if (!active) return;
+        applyJobSnapshot(snapshot);
+        if (snapshot.status === "queued" || snapshot.status === "running") {
+          closeJobStream.current = subscribePipelineJob(jobId, applyJobSnapshot);
+        }
+      }).catch((loadError: unknown) => {
+        if (active) setError(errorMessage(loadError));
+      });
+    } else if (searchId) {
+      void getSearch(searchId).then(async (saved) => {
+        if (!active) return;
+        setSearch(saved);
+        const [savedExtractions, savedLandscape] = await Promise.all([
+          savedOrNull(getExtractions(searchId)),
+          savedOrNull(getLandscape(searchId)),
+        ]);
+        if (!active) return;
+        setExtractions(savedExtractions);
+        setLandscape(savedLandscape);
+      }).catch((loadError: unknown) => {
+        if (active) setError(errorMessage(loadError));
+      });
+    }
+    return () => { active = false; };
+  }, []);
 
   const jobIsRunning = job?.status === "queued" || job?.status === "running";
   const isBusy = running !== null || jobIsRunning;
@@ -122,6 +169,9 @@ export function AtlasWorkspace() {
     if (snapshot.status === "failed") {
       setError(snapshot.error ?? "The pipeline stopped before it completed.");
     }
+    if (snapshot.status === "succeeded" && snapshot.artifacts.search) {
+      window.history.replaceState(null, "", `?search=${snapshot.artifacts.search.search_id}`);
+    }
   }
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -149,6 +199,7 @@ export function AtlasWorkspace() {
           extraction_limit: extractionLimit,
         });
         setJob(created);
+        window.history.replaceState(null, "", `?job=${created.job_id}`);
         closeJobStream.current = subscribePipelineJob(created.job_id, applyJobSnapshot);
         return;
       }
@@ -159,6 +210,7 @@ export function AtlasWorkspace() {
         filters: { year_from: yearFrom, max_candidates: maxCandidates },
       });
       setSearch(outcome);
+      window.history.replaceState(null, "", `?search=${outcome.search_id}`);
     } catch (requestError) {
       setFailedStage("search");
       setError(errorMessage(requestError));
@@ -319,6 +371,7 @@ export function AtlasWorkspace() {
 
       {search && (
         <div className="workspace">
+          <p role="status">This review is saved. Reload or bookmark this URL to reopen its papers and any notes or map.</p>
           <PaperResults outcome={search} />
 
           <ExtractionPanel

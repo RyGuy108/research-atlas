@@ -6,6 +6,7 @@ import pytest
 
 from app.domain.paper import Author, Paper, PaperProvider, PaperSource
 from app.domain.search import RankingStrategy, SearchRequest
+from app.domain.search_result import SearchOutcome
 from app.providers.base import PaperSearchProvider
 from app.rankers.tfidf import TfidfRanker
 from app.services.search_service import SearchService, SearchUnavailableError
@@ -27,6 +28,7 @@ class FakeStore:
         self.search_id = uuid4()
         self.saved_papers: Sequence[Paper] = ()
         self.saved_scores: Sequence[float | None] = ()
+        self.saved_outcome: SearchOutcome | None = None
 
     async def create_search(self, request: SearchRequest) -> UUID:
         return self.search_id
@@ -40,6 +42,9 @@ class FakeStore:
         assert search_id == self.search_id
         self.saved_papers = papers
         self.saved_scores = scores or ()
+
+    async def save_search_outcome(self, outcome: SearchOutcome) -> None:
+        self.saved_outcome = outcome
 
 
 @pytest.fixture
@@ -80,6 +85,7 @@ async def test_search_combines_deduplicates_ranks_and_persists_provider_results(
     assert outcome.diagnostics.provider_candidates == {"arxiv": 1, "openalex": 2}
     assert outcome.results[0].paper.title == "Adaptive retrieval"
     assert list(store.saved_papers) == [result.paper for result in outcome.results]
+    assert store.saved_outcome == outcome
 
 
 @pytest.mark.anyio

@@ -23,6 +23,8 @@ class SearchStore(Protocol):
         scores: Sequence[float | None] | None = None,
     ) -> None: ...
 
+    async def save_search_outcome(self, outcome: SearchOutcome) -> None: ...
+
 
 class SearchUnavailableError(RuntimeError):
     """Raised when every configured discovery provider fails."""
@@ -90,7 +92,7 @@ class SearchService:
             [result.score for result in ranked],
         )
 
-        return SearchOutcome(
+        outcome = SearchOutcome(
             search_id=search_id,
             topic=request.topic,
             ranking_strategy=ranked[0].strategy if ranked else self._baseline_ranker.strategy,
@@ -104,6 +106,8 @@ class SearchService:
                 warnings=tuple(warnings),
             ),
         )
+        await self._store.save_search_outcome(outcome)
+        return outcome
 
     async def _select_ranking(
         self,

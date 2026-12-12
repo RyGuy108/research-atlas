@@ -26,6 +26,8 @@ from app.domain.landscape import (
 )
 from app.domain.paper import Author, Paper, PaperProvider, PaperSource
 from app.domain.search import SearchRequest
+from app.rankers.tfidf import TfidfRanker
+from app.services.search_service import SearchService
 
 
 @pytest.fixture
@@ -54,6 +56,33 @@ async def test_repository_persists_search_and_ranked_papers() -> None:
     assert stored[0].title == "Adaptive Retrieval"
     assert stored[0].citation_count == 5
     assert stored[0].sources[0].identifier == "2608.00001"
+
+
+@pytest.mark.anyio
+async def test_repository_reopens_the_exact_saved_search_result() -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+
+    class FixtureProvider:
+        provider = PaperProvider.ARXIV
+
+        async def search(self, request: SearchRequest) -> list[Paper]:
+            return [_paper(PaperProvider.ARXIV, "2608.00001", 5)]
+
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with factory.begin() as session:
+        outcome = await SearchService(
+            providers=[FixtureProvider()],
+            store=ResearchRepository(session),
+            baseline_ranker=TfidfRanker(),
+        ).search(SearchRequest(topic="adaptive retrieval"))
+
+    async with factory() as session:
+        reopened = await ResearchRepository(session).get_search_outcome(outcome.search_id)
+
+    await engine.dispose()
+    assert reopened == outcome
 
 
 @pytest.mark.anyio
@@ -97,14 +126,29 @@ async def test_repository_lists_ranked_targets_and_upserts_extraction() -> None:
         await repository.save_landscape(landscape)
 
     async with factory() as session:
-        stored_landscape = await ResearchRepository(session).get_landscape(search_id)
+        reopened = ResearchRepository(session)
+        stored_extractions = await reopened.get_extraction_batch(search_id)
+        stored_landscape = await reopened.get_landscape(search_id)
 
-    await engine.dispose()
     assert len(targets) == 1
     assert targets[0].rank == 1
     assert targets[0].paper.title == "Adaptive Retrieval"
     assert landscape_papers[0].extraction == _extraction_run().extraction
+    assert stored_extractions is not None
+    assert stored_extractions.requested_count == 1
+    assert stored_extractions.failures == ()
+    assert stored_extractions.completed[0].run == _extraction_run()
+    assert stored_extractions.usage == _extraction_run().usage
     assert stored_landscape == landscape
+
+    async with factory.begin() as session:
+        await ResearchRepository(session).save_extraction(
+            search_id, targets[0].paper_id, _extraction_run()
+        )
+    async with factory() as session:
+        assert await ResearchRepository(session).get_landscape(search_id) is None
+
+    await engine.dispose()
 
 
 def _paper(provider: PaperProvider, identifier: str, citation_count: int) -> Paper:
