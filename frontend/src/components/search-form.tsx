@@ -47,9 +47,9 @@ export function SearchForm() {
 
   return (
     <>
-      <form className="searchPanel" onSubmit={handleSubmit}>
-        <label className="topicField">
-          <span>Research topic</span>
+      <form className="requestForm" onSubmit={handleSubmit}>
+        <label className="topicLine">
+          <span className="formLabel">Research topic</span>
           <input
             minLength={3}
             maxLength={240}
@@ -60,18 +60,8 @@ export function SearchForm() {
             value={topic}
           />
         </label>
-        <button className="primaryButton" disabled={submitting} type="submit">
-          {submitting
-            ? automatic
-              ? "Starting pipeline…"
-              : "Finding papers…"
-            : automatic
-              ? "Build atlas"
-              : "Find papers"}
-        </button>
-        <div className="searchOptions">
-          <label>
-            <span>Ranking</span>
+        <div className="formRow">
+          <label className="formField">
             <select
               value={strategy}
               onChange={(event) => setStrategy(event.target.value as RankingStrategy)}
@@ -79,9 +69,9 @@ export function SearchForm() {
               <option value="cross_encoder">Semantic reranker</option>
               <option value="keyword">TF-IDF baseline</option>
             </select>
+            <span className="formLabel">Ranking</span>
           </label>
-          <label>
-            <span>Since</span>
+          <label className="formField formField--short">
             <input
               min={1950}
               max={new Date().getFullYear()}
@@ -89,9 +79,9 @@ export function SearchForm() {
               type="number"
               value={yearFrom}
             />
+            <span className="formLabel">Since</span>
           </label>
-          <label>
-            <span>Candidate pool</span>
+          <label className="formField">
             <select
               value={maxCandidates}
               onChange={(event) => setMaxCandidates(Number(event.target.value))}
@@ -100,28 +90,43 @@ export function SearchForm() {
               <option value={50}>50 papers</option>
               <option value={100}>100 papers</option>
             </select>
+            <span className="formLabel">Candidate pool</span>
           </label>
-          <label className="automaticOption">
-            <input
-              checked={automatic}
-              disabled={submitting}
-              onChange={(event) => setAutomatic(event.target.checked)}
-              type="checkbox"
-            />
-            <span>Run all stages</span>
-            <select
-              aria-label="Papers to extract automatically"
-              disabled={!automatic || submitting}
-              onChange={(event) => setExtractionLimit(Number(event.target.value))}
-              value={extractionLimit}
-            >
-              {[2, 3, 5, 8].map((limit) => (
-                <option key={limit} value={limit}>
-                  Top {limit}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="formField automaticOption">
+            <span className="automaticControls">
+              <label className="checkLine">
+                <input
+                  checked={automatic}
+                  disabled={submitting}
+                  onChange={(event) => setAutomatic(event.target.checked)}
+                  type="checkbox"
+                />
+                Run all stages
+              </label>
+              <select
+                aria-label="Papers to extract automatically"
+                disabled={!automatic || submitting}
+                onChange={(event) => setExtractionLimit(Number(event.target.value))}
+                value={extractionLimit}
+              >
+                {[2, 3, 5, 8].map((limit) => (
+                  <option key={limit} value={limit}>
+                    Top {limit}
+                  </option>
+                ))}
+              </select>
+            </span>
+            <span className="formLabel" aria-hidden="true">Notes and map</span>
+          </div>
+          <button className="inkButton" disabled={submitting} type="submit">
+            {submitting
+              ? automatic
+                ? "Starting pipeline…"
+                : "Finding papers…"
+              : automatic
+                ? "Build atlas"
+                : "Find papers"}
+          </button>
         </div>
       </form>
       {error && (

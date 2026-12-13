@@ -18,16 +18,14 @@ export function ExtractionPanel({
   return (
     <section className="actionPanel" aria-labelledby="extract-heading">
       <div>
-        <p className="eyebrow">Stage three</p>
         <h2 id="extract-heading">Read the shortlist with an LLM</h2>
         <p>
-          Extract problems, methods, results, contributions, and limitations. Every claim must
-          include an exact quote from the title or abstract.
+          Pull out each paper&apos;s problem, method, results, contributions and limitations.
+          Every claim carries an exact quote from the title or abstract.
         </p>
       </div>
       <div className="actionControls">
-        <label>
-          Papers to read
+        <label className="formField">
           <select
             value={extractionLimit}
             onChange={(event) => onLimitChange(Number(event.target.value))}
@@ -38,9 +36,10 @@ export function ExtractionPanel({
               </option>
             ))}
           </select>
+          <span className="formLabel">Papers to read</span>
         </label>
         <button
-          className="secondaryButton"
+          className="inkButton"
           disabled={isBusy || resultCount === 0}
           onClick={onExtract}
           type="button"

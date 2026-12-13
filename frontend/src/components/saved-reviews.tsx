@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { StatusMark, type SurveyStatus } from "@/components/marks";
 import type { SearchSummary } from "@/lib/api";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -8,11 +9,24 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
   year: "numeric",
 });
 
-function progressLabel(review: SearchSummary): string {
+function surveyStatus(review: SearchSummary): SurveyStatus {
+  if (review.has_landscape) return "mapped";
+  if (review.extraction_count > 0) return "notes";
+  return "papers";
+}
+
+function statusLabel(review: SearchSummary): string {
   if (review.has_landscape) return "Mapped";
   if (review.extraction_count > 0) return `${review.extraction_count} notes`;
   return "Papers only";
 }
+
+const rankerNames: Record<string, string> = {
+  keyword: "TF-IDF",
+  cross_encoder: "Semantic",
+  embedding: "Embedding",
+  citation_expansion: "Citations",
+};
 
 interface SavedReviewsProps {
   reviews: SearchSummary[] | null;
@@ -23,18 +37,23 @@ interface SavedReviewsProps {
 export function SavedReviews({ reviews, total, error }: SavedReviewsProps) {
   return (
     <section className="savedReviews" aria-labelledby="saved-heading">
-      <div className="savedHeading">
+      <div className="indexHeading">
         <h2 id="saved-heading">Saved reviews</h2>
         {reviews && reviews.length > 0 && (
-          <span>
+          <span className="indexCount">
             {total > reviews.length ? `${reviews.length} of ${total}` : total}
           </span>
         )}
+        <ul className="legend" aria-label="Legend">
+          <li><StatusMark status="papers" /> Papers only</li>
+          <li><StatusMark status="notes" /> Notes taken</li>
+          <li><StatusMark status="mapped" /> Mapped</li>
+        </ul>
       </div>
 
       {error && (
         <div className="notice notice--error" role="alert">
-          Saved reviews could not be loaded. {error}
+          <strong>Saved reviews could not be loaded.</strong> {error}
         </div>
       )}
 
@@ -42,30 +61,40 @@ export function SavedReviews({ reviews, total, error }: SavedReviewsProps) {
 
       {reviews && reviews.length === 0 && (
         <p className="emptyState">
-          No reviews yet. Search for a topic above and your review is saved here automatically.
+          No reviews yet. Search for a topic above and the review is saved here automatically.
         </p>
       )}
 
       {reviews && reviews.length > 0 && (
-        <ul className="reviewList">
-          {reviews.map((review) => (
-            <li key={review.search_id}>
-              <Link href={`/reviews/${review.search_id}`}>
-                <strong>{review.topic}</strong>
-                <span className="reviewMeta">
-                  <span>{dateFormat.format(new Date(review.created_at))}</span>
-                  <span>{review.paper_count} papers</span>
-                  <span>{review.ranking_strategy.replace("_", " ")}</span>
-                </span>
-                <span
-                  className={`reviewStatus${review.has_landscape ? " reviewStatus--mapped" : ""}`}
-                >
-                  {progressLabel(review)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="reviewColumns" aria-hidden="true">
+            <span>No.</span>
+            <span>Topic</span>
+            <span>Saved</span>
+            <span>Papers</span>
+            <span>Ranker</span>
+            <span>Status</span>
+          </div>
+          <ol className="reviewList">
+            {reviews.map((review, index) => (
+              <li key={review.search_id}>
+                <Link href={`/reviews/${review.search_id}`}>
+                  <span className="reviewNumber">{String(total - index).padStart(2, "0")}</span>
+                  <strong>{review.topic}</strong>
+                  <span className="reviewDate">{dateFormat.format(new Date(review.created_at))}</span>
+                  <span className="reviewPapers">{review.paper_count} papers</span>
+                  <span className="reviewRanker">
+                    {rankerNames[review.ranking_strategy] ?? review.ranking_strategy}
+                  </span>
+                  <span className={`reviewStatus reviewStatus--${surveyStatus(review)}`}>
+                    <StatusMark status={surveyStatus(review)} />
+                    {statusLabel(review)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </>
       )}
     </section>
   );

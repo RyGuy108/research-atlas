@@ -44,12 +44,11 @@ export function Library() {
 
   return (
     <div className="library">
-      <section className="libraryIntro">
-        <p className="eyebrow">New review</p>
-        <h1>Map a research field from its papers.</h1>
+      <section className="libraryIntro" aria-labelledby="library-heading">
+        <h1 id="library-heading">Map a research field from its papers.</h1>
         <p className="lede">
-          Search arXiv and OpenAlex, rerank the results, and turn the best papers into
-          evidence-backed notes and a landscape of themes and open questions.
+          Search arXiv and OpenAlex, rerank what comes back, then turn the strongest papers into
+          notes quoted from their abstracts and a map of the field&apos;s themes and open questions.
         </p>
         <SearchForm />
       </section>

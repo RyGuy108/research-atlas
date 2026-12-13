@@ -1,5 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+
+import { AtlasMark, ExternalMark } from "@/components/marks";
 
 import "./globals.css";
 
@@ -21,21 +23,49 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#f3f1ea",
+};
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
+      <head>
+        <link
+          as="font"
+          crossOrigin="anonymous"
+          href="/fonts/archivo-latin.woff2"
+          rel="preload"
+          type="font/woff2"
+        />
+        <link
+          as="font"
+          crossOrigin="anonymous"
+          href="/fonts/source-serif-4-latin.woff2"
+          rel="preload"
+          type="font/woff2"
+        />
+      </head>
       <body>
-        <nav className="nav">
-          <Link className="brand" href="/" aria-label="Research Atlas home">Research Atlas</Link>
-          <div className="navMeta">
+        <a className="skipLink" href="#content">Skip to content</a>
+        <header className="runningHead">
+          <Link className="brand" href="/" aria-label="Research Atlas home">
+            <AtlasMark />
+            Research Atlas
+          </Link>
+          <nav aria-label="Main">
             <Link href="/">New search</Link>
             <a href="https://github.com/RyGuy108/research-atlas" target="_blank" rel="noreferrer">
-              Source <span aria-hidden="true">↗</span>
+              Source <ExternalMark />
+              <span className="visuallyHidden"> (opens in a new tab)</span>
             </a>
-          </div>
-        </nav>
-        <main>{children}</main>
-        <footer><span>Research Atlas</span><p>Built to make literature review methods inspectable.</p></footer>
+          </nav>
+        </header>
+        <main id="content">{children}</main>
+        <footer className="runningFoot">
+          <span>Research Atlas</span>
+          <span>Open source under the MIT license</span>
+        </footer>
       </body>
     </html>
   );
