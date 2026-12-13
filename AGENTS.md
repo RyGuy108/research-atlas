@@ -6,6 +6,8 @@ Read `PROJECT_MEMORY.md` before changing the pipeline or API. The root
 ## Work here
 
 - Backend entry point: `backend/app/main.py`; routes: `backend/app/api/routes/`.
+- Read `DESIGN.md` before changing the UI; it sets the colours, type and
+  layout rules.
 - Frontend routes: `frontend/src/app/` (`/` library, `/reviews/[searchId]`,
   `/jobs/[jobId]`); review UI: `frontend/src/components/review-workspace.tsx`.
 - Local stack: `docker compose up --build`; without Docker, follow the two

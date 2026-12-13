@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { EvaluationPanel } from "@/components/evaluation-panel";
 import { ExtractionNotes } from "@/components/extraction-notes";
 import { ExtractionPanel } from "@/components/extraction-panel";
+import { BackMark } from "@/components/marks";
 import { PaperResults } from "@/components/paper-results";
 import { PipelineProgress, type PipelineStage } from "@/components/pipeline-progress";
 import { ResearchLandscape } from "@/components/research-landscape";
@@ -289,28 +290,22 @@ export function ReviewWorkspace({ searchId, jobId }: ReviewWorkspaceProps) {
 
   return (
     <div className="review">
-      <header className="reviewHeader">
+      <header className="plateHeader">
         <Link className="backLink" href="/">
-          <span aria-hidden="true">←</span> All reviews
+          <BackMark /> All reviews
         </Link>
-        <p className="eyebrow">Research review</p>
         <h1>{search?.topic ?? (loading ? "Loading review…" : jobId ? "Building atlas…" : "Review")}</h1>
         {search && (
           <p className="reviewSaved" role="status">
-            Saved. This page&apos;s address reopens these papers and any notes or map.
+            Saved. This address reopens the papers, notes and map.
           </p>
         )}
 
         {jobIsRunning && job && (
-          <div className="jobProgress" aria-live="polite">
-            <div>
-              <span>{job.message}</span>
-              <strong>{job.percent}%</strong>
-            </div>
-            <div className="progressTrack" aria-hidden="true">
-              <i style={{ width: `${job.percent}%` }} />
-            </div>
-          </div>
+          <p className="jobProgress" aria-live="polite">
+            <span>{job.message}</span>
+            <strong>{job.percent}%</strong>
+          </p>
         )}
 
         <PipelineProgress stages={stages} />
@@ -343,16 +338,15 @@ export function ReviewWorkspace({ searchId, jobId }: ReviewWorkspaceProps) {
               {extractions && (
                 <section className="actionPanel" aria-labelledby="map-heading">
                   <div>
-                    <p className="eyebrow">Stage four</p>
                     <h2 id="map-heading">Synthesize the research landscape</h2>
                     <p>
-                      Cluster the extracted papers, connect similar work, and surface themes,
-                      disagreements, and open questions.
+                      Cluster the papers that have notes, connect similar work, and name the
+                      themes, disagreements and open questions.
                     </p>
                   </div>
                   <div className="actionControls">
                     <button
-                      className="secondaryButton"
+                      className="inkButton"
                       disabled={isBusy || extractionCount < 2}
                       onClick={handleLandscape}
                       type="button"
@@ -366,7 +360,7 @@ export function ReviewWorkspace({ searchId, jobId }: ReviewWorkspaceProps) {
                     <small>
                       {extractionCount < 2
                         ? "At least two successful extractions are required."
-                        : `${extractionCount} evidence-backed papers ready.`}
+                        : `${extractionCount} papers with notes are ready.`}
                     </small>
                   </div>
                 </section>

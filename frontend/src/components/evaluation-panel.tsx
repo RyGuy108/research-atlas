@@ -39,45 +39,50 @@ export function EvaluationPanel({ batch }: { batch: ExtractionBatch }) {
 
   return (
     <section className="evaluationPanel" aria-labelledby="evaluation-heading">
-      <div className="evaluationIntro">
-        <div>
-          <p className="eyebrow">Human evaluation</p>
-          <h2 id="evaluation-heading">Measure ranking quality.</h2>
-        </div>
-        <p>
-          Grade the extracted shortlist from irrelevant to highly relevant. Each run is persisted
-          so ranking experiments can be compared with standard information-retrieval metrics.
+      <div className="sectionHeading">
+        <h2 id="evaluation-heading">Measure ranking quality.</h2>
+        <p className="sectionNote">
+          Grade each paper with notes from irrelevant to essential. Every saved run is kept, so
+          ranking experiments can be compared on Recall, MRR and nDCG.
         </p>
       </div>
 
-      <div className="judgmentList">
+      <ol className="judgmentList">
         {batch.completed.map((paper) => (
-          <label key={paper.paper_id}>
-            <span><strong>#{paper.rank}</strong> {paper.title}</span>
-            <select
-              aria-label={`Relevance for ${paper.title}`}
-              onChange={(event) =>
-                setScores((current) => ({
-                  ...current,
-                  [paper.paper_id]: Number(event.target.value),
-                }))
-              }
-              value={scores[paper.paper_id]}
-            >
-              <option value={0}>0 · Irrelevant</option>
-              <option value={1}>1 · Related</option>
-              <option value={2}>2 · Relevant</option>
-              <option value={3}>3 · Essential</option>
-            </select>
-          </label>
+          <li key={paper.paper_id}>
+            <span className="rank">{String(paper.rank).padStart(2, "0")}</span>
+            <span className="judgmentTitle">{paper.title}</span>
+            <label className="formField">
+              <select
+                aria-label={`Relevance for ${paper.title}`}
+                onChange={(event) =>
+                  setScores((current) => ({
+                    ...current,
+                    [paper.paper_id]: Number(event.target.value),
+                  }))
+                }
+                value={scores[paper.paper_id]}
+              >
+                <option value={0}>0 · Irrelevant</option>
+                <option value={1}>1 · Related</option>
+                <option value={2}>2 · Relevant</option>
+                <option value={3}>3 · Essential</option>
+              </select>
+              <span className="formLabel" aria-hidden="true">Relevance</span>
+            </label>
+          </li>
         ))}
-      </div>
+      </ol>
 
       <div className="evaluationFooter">
-        <button className="secondaryButton" disabled={submitting} onClick={submitEvaluation} type="button">
+        <button className="inkButton" disabled={submitting} onClick={submitEvaluation} type="button">
           {submitting ? "Calculating…" : "Save evaluation"}
         </button>
-        {error && <p className="evaluationError" role="alert">{error}</p>}
+        {error && (
+          <p className="notice notice--error" role="alert">
+            {error}
+          </p>
+        )}
         {result && (
           <dl className="metricResults" aria-live="polite">
             <div><dt>Recall@{result.metrics.k}</dt><dd>{result.metrics.recall.toFixed(3)}</dd></div>
