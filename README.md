@@ -1,10 +1,16 @@
 # Research Atlas
 
+![Research Atlas, showing saved reviews and a new search](docs/screenshot.png)
+
 Research Atlas searches arXiv and OpenAlex, ranks and deduplicates papers, and turns a selected set of results into a research landscape. Saved searches can also be used to compare ranking methods against human relevance judgments.
 
 ## How it works
 
 The [Next.js frontend](frontend) submits jobs to a [FastAPI backend](backend). A Python worker takes jobs from Redis, queries the providers, and writes progress that the API streams back via server-sent events. PostgreSQL stores canonical papers, provider IDs, results, extractions, and saved landscapes. Extraction and synthesis with OpenAI are opt-in. Relevance judgments are evaluated using Recall@K, reciprocal rank, and nDCG.
+
+## Who pays for what
+
+Research Atlas is self-hosted. Search, ranking, saved reviews and evaluation work with no paid service. Reading papers and drawing the map use OpenAI and are optional: add your own `OPENAI_API_KEY` to `.env`, and those calls are billed to your account.
 
 ## Run locally
 
@@ -53,3 +59,7 @@ cd frontend && npm ci && npx playwright install chromium && cd ..
 ```
 
 The script uses loopback ports 13000 and 18000 and removes its own containers and volumes on exit. GitHub Actions runs the same script in the `browser` CI job and uploads Playwright traces when it fails. For a manual demonstration, start the isolated stack with `docker compose -p research-atlas-e2e -f docker-compose.yml -f docker-compose.e2e.yml up --build -d --wait`, open <http://127.0.0.1:13000>, and search for “How do researchers evaluate deception in multi-agent systems?” with **Run all stages** selected. The result URL can be bookmarked and reopened. Append `[provider-error]` to the topic to see partial results from an offline provider error, then remove the marker and search again. Stop the manual stack with the same Compose files and `down --volumes`.
+
+## Contributing
+
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and read [DESIGN.md](DESIGN.md) before changing the interface. Report security problems as described in [SECURITY.md](SECURITY.md). Research Atlas is released under the [MIT License](LICENSE).
