@@ -15,7 +15,7 @@ async def run_worker() -> None:
     if not settings.redis_url:
         raise RuntimeError("REDIS_URL is required to run the pipeline worker")
 
-    redis = Redis.from_url(settings.redis_url, decode_responses=True)
+    redis = Redis.from_url(settings.redis_url, decode_responses=True, socket_timeout=None)
     jobs = RedisPipelineJobs(
         redis,
         queue_name=settings.pipeline_queue_name,

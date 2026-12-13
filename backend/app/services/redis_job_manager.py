@@ -98,13 +98,13 @@ class RedisPipelineJobs:
         try:
             await self._execute(queued, runner)
         finally:
-            await cast(Awaitable[int], self._redis.lrem(self._processing_name, 1, payload))
+            await self._redis.lrem(self._processing_name, 1, payload)
         return True
 
     async def requeue_interrupted(self) -> int:
         count = 0
         while payload := await cast(Awaitable[str | None], self._redis.rpop(self._processing_name)):
-            await cast(Awaitable[int], self._redis.lpush(self._queue_name, payload))
+            await self._redis.lpush(self._queue_name, payload)
             count += 1
         return count
 
