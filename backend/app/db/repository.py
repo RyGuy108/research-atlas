@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import and_, delete, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -33,7 +33,7 @@ from app.domain.landscape import (
 )
 from app.domain.paper import Author, Paper, PaperProvider, PaperSource
 from app.domain.search import SearchRequest
-from app.domain.search_result import SearchOutcome
+from app.domain.search_result import SearchList, SearchOutcome, SearchSummary
 from app.services.paper_normalizer import canonical_paper_key, normalize_paper
 
 
@@ -63,6 +63,63 @@ class ResearchRepository:
         if search is None or search.outcome is None:
             return None
         return SearchOutcome.model_validate(search.outcome)
+
+    async def list_searches(self, *, limit: int, offset: int = 0) -> SearchList:
+        """Return saved searches that finished discovery, newest first."""
+        saved = SearchModel.outcome.is_not(None)
+        total = await self._session.scalar(
+            select(func.count()).select_from(SearchModel).where(saved)
+        )
+        searches = (
+            await self._session.scalars(
+                select(SearchModel)
+                .where(saved)
+                .order_by(SearchModel.created_at.desc(), SearchModel.id)
+                .limit(limit)
+                .offset(offset)
+            )
+        ).all()
+        search_ids = [search.id for search in searches]
+        extraction_counts: dict[UUID, int] = {}
+        landscape_ids: set[UUID] = set()
+        if search_ids:
+            extraction_counts = {
+                search_id: count
+                for search_id, count in (
+                    await self._session.execute(
+                        select(PaperExtractionModel.search_id, func.count())
+                        .where(PaperExtractionModel.search_id.in_(search_ids))
+                        .group_by(PaperExtractionModel.search_id)
+                    )
+                ).all()
+            }
+            landscape_ids = set(
+                (
+                    await self._session.scalars(
+                        select(ResearchLandscapeModel.search_id).where(
+                            ResearchLandscapeModel.search_id.in_(search_ids)
+                        )
+                    )
+                ).all()
+            )
+
+        items = []
+        for search in searches:
+            if search.outcome is None:
+                continue
+            outcome = SearchOutcome.model_validate(search.outcome)
+            items.append(
+                SearchSummary(
+                    search_id=search.id,
+                    topic=outcome.topic,
+                    ranking_strategy=outcome.ranking_strategy,
+                    created_at=search.created_at,
+                    paper_count=len(outcome.results),
+                    extraction_count=extraction_counts.get(search.id, 0),
+                    has_landscape=search.id in landscape_ids,
+                )
+            )
+        return SearchList(items=tuple(items), total=total or 0)
 
     async def upsert_paper(self, raw_paper: Paper) -> PaperModel:
         paper = normalize_paper(raw_paper)

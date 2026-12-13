@@ -1,9 +1,10 @@
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.db.base import Base
+from app.db.models import SearchModel
 from app.db.repository import ResearchRepository
 from app.domain.extraction import (
     EvidenceClaim,
@@ -149,6 +150,53 @@ async def test_repository_lists_ranked_targets_and_upserts_extraction() -> None:
         assert await ResearchRepository(session).get_landscape(search_id) is None
 
     await engine.dispose()
+
+
+@pytest.mark.anyio
+async def test_repository_lists_saved_searches_newest_first_with_progress() -> None:
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+
+    class FixtureProvider:
+        provider = PaperProvider.ARXIV
+
+        async def search(self, request: SearchRequest) -> list[Paper]:
+            return [_paper(PaperProvider.ARXIV, "2608.00001", 5)]
+
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    async with factory.begin() as session:
+        repository = ResearchRepository(session)
+        service = SearchService(
+            providers=[FixtureProvider()],
+            store=repository,
+            baseline_ranker=TfidfRanker(),
+        )
+        older = await service.search(SearchRequest(topic="adaptive retrieval"))
+        newer = await service.search(SearchRequest(topic="retrieval evaluation"))
+        await repository.create_search(SearchRequest(topic="never finished"))
+        for search_id, day in ((older.search_id, 1), (newer.search_id, 2)):
+            stored = await session.get(SearchModel, search_id)
+            assert stored is not None
+            stored.created_at = datetime(2026, 12, day, tzinfo=UTC)
+        targets = await repository.list_extraction_targets(older.search_id, limit=5)
+        await repository.save_extraction(older.search_id, targets[0].paper_id, _extraction_run())
+        await repository.save_landscape(_landscape(older.search_id, targets[0].paper_id))
+
+    async with factory() as session:
+        repository = ResearchRepository(session)
+        listed = await repository.list_searches(limit=10)
+        second_page = await repository.list_searches(limit=1, offset=1)
+
+    await engine.dispose()
+    assert listed.total == 2
+    assert [item.topic for item in listed.items] == ["retrieval evaluation", "adaptive retrieval"]
+    assert listed.items[0].paper_count == 1
+    assert listed.items[0].extraction_count == 0
+    assert listed.items[0].has_landscape is False
+    assert listed.items[1].extraction_count == 1
+    assert listed.items[1].has_landscape is True
+    assert [item.search_id for item in second_page.items] == [older.search_id]
 
 
 def _paper(provider: PaperProvider, identifier: str, citation_count: int) -> Paper:

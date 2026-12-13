@@ -40,7 +40,8 @@ main { min-height: 100vh; }
 .brand { font-size: 1.05rem; font-weight: 720; letter-spacing: -0.03em; text-decoration: none; }
 .navMeta { align-items: center; color: var(--muted); display: flex; font-size: 0.8rem; gap: 24px; }
 .navMeta a { color: var(--ink); text-underline-offset: 4px; }
-.hero { margin: 0 auto; max-width: 1120px; padding: 96px 32px 80px; }
+.library, .review { margin: 0 auto; max-width: 1240px; padding: 24px 32px 96px; }
+.libraryIntro { max-width: 1120px; padding: 32px 0 56px; }
 
 .eyebrow {
   color: var(--accent);
@@ -54,11 +55,11 @@ main { min-height: 100vh; }
 h1, h2, h3, h4, p { text-wrap: pretty; }
 
 h1 {
-  font-size: clamp(3.4rem, 8.5vw, 7.5rem);
+  font-size: clamp(2.4rem, 5vw, 4.2rem);
   font-weight: 720;
-  letter-spacing: -0.07em;
-  line-height: 0.88;
-  margin: 20px 0 30px;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  margin: 12px 0 20px;
   max-width: 1020px;
 }
 
@@ -70,7 +71,7 @@ h1 {
   border-radius: 16px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  margin-top: 48px;
+  margin-top: 36px;
   overflow: hidden;
   padding: 10px;
 }
@@ -151,12 +152,11 @@ select, .searchOptions input { background: transparent; border: 0; color: var(--
 .pipelineStage--error .stageState { background: var(--danger); border-color: var(--danger); }
 @keyframes pulse { 50% { opacity: 0.35; } }
 
-.globalNotice, .workspace { margin-left: auto; margin-right: auto; max-width: 1240px; }
-.globalNotice { margin-bottom: 24px; }
+.formNotice { margin-top: 16px; }
+.reviewNotice { margin-bottom: 24px; }
 .notice { border: 1px solid; border-radius: 10px; font-size: 0.88rem; line-height: 1.5; padding: 13px 16px; }
 .notice--error { background: rgba(255, 111, 94, 0.08); border-color: rgba(255, 156, 140, 0.45); color: #ffc5bb; }
 .notice--warning { background: rgba(242, 198, 117, 0.07); border-color: rgba(242, 198, 117, 0.35); color: #f8db9f; margin: 20px 0; }
-.workspace { padding: 0 32px 96px; }
 .resultsSection, .landscapeSection { border-top: 1px solid var(--line); padding: 76px 0; }
 .sectionHeading { align-items: end; display: flex; gap: 48px; justify-content: space-between; margin-bottom: 34px; }
 .sectionHeading h2, .actionPanel h2, .landscapeIntro h2 { font-size: clamp(2rem, 4vw, 3.3rem); letter-spacing: -0.045em; line-height: 1.06; margin: 0; }
@@ -481,7 +481,7 @@ footer { align-items: center; border-top: 1px solid var(--line); color: var(--fa
 footer span { color: var(--ink); font-weight: 700; }
 
 @media (max-width: 860px) {
-  .hero { padding-top: 70px; }
+  .library, .review { padding-left: 20px; padding-right: 20px; }
   .pipeline, .themeGrid { grid-template-columns: repeat(2, 1fr); }
   .sectionHeading { align-items: start; flex-direction: column; }
   .diagnostics { width: 100%; }
@@ -493,7 +493,7 @@ footer span { color: var(--ink); font-weight: 700; }
 }
 
 @media (max-width: 600px) {
-  .nav, .hero, .workspace, footer { padding-left: 20px; padding-right: 20px; }
+  .nav, footer { padding-left: 20px; padding-right: 20px; }
   .navMeta > span { display: none; }
   h1 { font-size: clamp(3.2rem, 18vw, 5rem); }
   .searchPanel { grid-template-columns: 1fr; }
@@ -519,4 +519,46 @@ footer span { color: var(--ink); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .pipelineStage--active .stageState { animation: none; }
+}
+
+.navMeta a { text-decoration: none; }
+.navMeta a:hover { text-decoration: underline; }
+
+.savedReviews { border-top: 1px solid var(--line); padding-top: 40px; }
+.savedHeading { align-items: baseline; display: flex; gap: 14px; margin-bottom: 18px; }
+.savedHeading h2 { font-size: 1.5rem; letter-spacing: -0.03em; margin: 0; }
+.savedHeading span { color: var(--faint); font-family: "SFMono-Regular", Consolas, monospace; font-size: 0.75rem; }
+.emptyState { color: var(--muted); }
+.reviewList { border: 1px solid var(--line); border-radius: 12px; list-style: none; margin: 0; overflow: hidden; padding: 0; }
+.reviewList li + li { border-top: 1px solid var(--line); }
+.reviewList a { align-items: center; background: var(--surface); display: grid; gap: 8px 24px; grid-template-columns: minmax(0, 1fr) auto auto; padding: 18px 20px; text-decoration: none; }
+.reviewList a:hover { background: #16241f; }
+.reviewList strong { font-size: 0.98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reviewMeta { color: var(--faint); display: flex; font-family: "SFMono-Regular", Consolas, monospace; font-size: 0.68rem; gap: 16px; text-transform: uppercase; }
+.reviewStatus { border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.72rem; justify-self: start; padding: 4px 10px; }
+.reviewStatus--mapped { border-color: rgba(124, 227, 180, 0.45); color: var(--accent); }
+
+.reviewHeader { padding: 8px 0 32px; }
+.reviewHeader h1 { font-size: clamp(1.8rem, 3.5vw, 2.8rem); letter-spacing: -0.04em; line-height: 1.1; }
+.backLink { color: var(--muted); display: inline-block; font-size: 0.82rem; margin-bottom: 24px; text-decoration: none; }
+.backLink:hover { color: var(--ink); }
+.reviewSaved { color: var(--faint); font-size: 0.8rem; margin: 0; }
+.reviewHeader .pipeline { margin-top: 28px; }
+
+.tabList { border-bottom: 1px solid var(--line); display: flex; gap: 4px; overflow-x: auto; position: sticky; top: 0; z-index: 2; background: #08100e; }
+.tab { align-items: center; background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--muted); display: flex; font-size: 0.9rem; font-weight: 600; gap: 8px; margin-bottom: -1px; padding: 14px 16px; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--ink); }
+.tabCount { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-family: "SFMono-Regular", Consolas, monospace; font-size: 0.66rem; padding: 2px 7px; }
+.tabPanel { outline-offset: 6px; padding-top: 8px; }
+.tabPanel > section:first-child { border-top: 0; padding-top: 32px; }
+.tabPanel > .actionPanel { margin-top: 32px; }
+.emptyPanel { background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); margin-top: 32px; padding: 28px; }
+.emptyPanel p { margin: 0 0 12px; }
+.textButton { background: none; border: 0; color: var(--accent); padding: 0; text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 860px) {
+  .reviewList a { grid-template-columns: 1fr; }
+  .reviewList strong { white-space: normal; }
+  .reviewMeta { flex-wrap: wrap; }
 }
