@@ -4,15 +4,18 @@
 
 Research Atlas helps a researcher discover papers, compare ranking results,
 inspect evidence-backed notes, and explore a landscape of related papers.
-The workspace journey is implemented in
-`frontend/src/components/atlas-workspace.tsx`; `README.md` has the product
-overview and local run commands.
+The home page (`frontend/src/components/library.tsx`) starts a search and
+lists saved reviews; each review opens at `/reviews/[searchId]` (or
+`/jobs/[jobId]` while a pipeline runs) in
+`frontend/src/components/review-workspace.tsx`, with Papers, Notes, Map and
+Evaluate tabs. `README.md` has the product overview and local run commands.
 
 ## Architecture and entry points
 
 - `backend/app/main.py` assembles FastAPI, middleware, routes, and the pipeline
   job manager. `backend/app/api/router.py` registers search, job, evaluation,
   health, and metrics routes under `/api/v1`.
+- `GET /api/v1/searches` lists saved searches, newest first, for the library.
 - `backend/app/services/search_service.py` queries providers concurrently,
   normalizes and deduplicates papers, ranks candidates, and persists results.
   `backend/app/services/pipeline_runner.py` coordinates discovery, extraction,

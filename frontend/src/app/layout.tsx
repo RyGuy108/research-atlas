@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,7 +24,19 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <nav className="nav">
+          <Link className="brand" href="/" aria-label="Research Atlas home">Research Atlas</Link>
+          <div className="navMeta">
+            <Link href="/">New search</Link>
+            <a href="https://github.com/RyGuy108/research-atlas" target="_blank" rel="noreferrer">
+              Source <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </nav>
+        <main>{children}</main>
+        <footer><span>Research Atlas</span><p>Built to make literature review methods inspectable.</p></footer>
+      </body>
     </html>
   );
 }

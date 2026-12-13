@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,7 +16,7 @@ from app.db.session import get_session
 from app.domain.extraction import ExtractionBatch
 from app.domain.landscape import ResearchLandscape
 from app.domain.search import SearchRequest
-from app.domain.search_result import SearchOutcome
+from app.domain.search_result import SearchList, SearchOutcome
 from app.services.extraction_service import ExtractionService, NoExtractionTargetsError
 from app.services.landscape_service import (
     InsufficientLandscapeDataError,
@@ -46,6 +46,15 @@ async def create_search(
         return await service.search(request)
     except SearchUnavailableError as error:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
+
+
+@router.get("", response_model=SearchList)
+async def list_searches(
+    session: Annotated[AsyncSession, Depends(get_session)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> SearchList:
+    return await ResearchRepository(session).list_searches(limit=limit, offset=offset)
 
 
 @router.get("/{search_id}", response_model=SearchOutcome)

@@ -58,6 +58,21 @@ export interface SearchOutcome {
   };
 }
 
+export interface SearchSummary {
+  search_id: string;
+  topic: string;
+  ranking_strategy: RankingStrategy;
+  created_at: string;
+  paper_count: number;
+  extraction_count: number;
+  has_landscape: boolean;
+}
+
+export interface SearchList {
+  items: SearchSummary[];
+  total: number;
+}
+
 export interface EvidenceClaim {
   summary: string;
   evidence: Array<{ quote: string; section: "title" | "abstract" }>;
@@ -234,6 +249,11 @@ export function createSearch(request: SearchRequest): Promise<SearchOutcome> {
     method: "POST",
     body: JSON.stringify(request),
   });
+}
+
+export function listSearches(limit = 20, offset = 0): Promise<SearchList> {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  return requestJson<SearchList>(`/api/v1/searches?${params}`);
 }
 
 export function getSearch(searchId: string): Promise<SearchOutcome> {

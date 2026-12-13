@@ -6,8 +6,8 @@ Read `PROJECT_MEMORY.md` before changing the pipeline or API. The root
 ## Work here
 
 - Backend entry point: `backend/app/main.py`; routes: `backend/app/api/routes/`.
-- Frontend entry point: `frontend/src/app/page.tsx`; workspace UI:
-  `frontend/src/components/atlas-workspace.tsx`.
+- Frontend routes: `frontend/src/app/` (`/` library, `/reviews/[searchId]`,
+  `/jobs/[jobId]`); review UI: `frontend/src/components/review-workspace.tsx`.
 - Local stack: `docker compose up --build`; without Docker, follow the two
   terminal setup in `README.md`.
 - Run `~/Documents/dotfiles/scripts/verify-project.py` from this root before
