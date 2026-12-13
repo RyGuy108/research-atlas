@@ -4,6 +4,38 @@
 
 Research Atlas searches arXiv and OpenAlex, ranks and deduplicates papers, and turns a selected set of results into a research landscape. Saved searches can also be used to compare ranking methods against human relevance judgments.
 
+## Screenshots
+
+These were captured from the real frontend, API, worker, PostgreSQL and Redis running with `APP_ENV=test` and `OFFLINE_DEMO=true`, so the papers, notes and themes come from the repo's offline test fixtures, not from live arXiv, OpenAlex or OpenAI calls. To reproduce them, start the manual demonstration stack described under [Reproduce the browser flow without paid APIs](#reproduce-the-browser-flow-without-paid-apis).
+
+![Home page with the search form and saved reviews](docs/images/library.png)
+
+1. **Research topic:** the question or field to search arXiv and OpenAlex for.
+2. **Search options:** ranking method, earliest year, candidate pool size, and whether to run all stages (notes and map) on the top papers.
+3. **Saved reviews:** every finished search with its date, paper count, ranker and how far it got; each row reopens the review.
+4. **Status legend:** papers only, notes taken, or mapped.
+
+![Review page on the Papers tab](docs/images/review-papers.png)
+
+1. **Pipeline:** the four stages (discover, rerank, extract, map) and what each used for this review.
+2. **Tabs:** Papers, Notes, Map and Evaluate for the same saved review.
+3. **Search diagnostics:** 4 papers retrieved, 3 left after deduplication, the ranker used and the time taken.
+4. **Ranker fallback notice:** the cross-encoder was not available, so the keyword baseline ranked the papers.
+5. **Ranked paper:** title, authors, year, source, citations, abstract and the ranking score.
+
+![Review page on the Notes tab with evidence expanded](docs/images/review-notes.png)
+
+1. **Paper:** each shortlisted paper with its tags; Evidence expands its notes.
+2. **Evidence-linked notes:** problem, method, result and contribution, each with the exact quote from the abstract it rests on.
+3. **Re-run extraction:** choose how many papers to read and run the OpenAI extraction again.
+
+![Review page on the Map tab](docs/images/review-map.png)
+
+1. **Reading map:** papers placed by theme, with dashed links between similar work.
+2. **Paper inspector:** the selected paper's theme fit and notes.
+3. **Map legend:** theme colors, paper rank markers and the similar-work line.
+4. **Themes:** each theme with a short summary and its paper count.
+
 ## How it works
 
 The [Next.js frontend](frontend) submits jobs to a [FastAPI backend](backend). A Python worker takes jobs from Redis, queries the providers, and writes progress that the API streams back via server-sent events. PostgreSQL stores canonical papers, provider IDs, results, extractions, and saved landscapes. Extraction and synthesis with OpenAI are opt-in. Relevance judgments are evaluated using Recall@K, reciprocal rank, and nDCG.
