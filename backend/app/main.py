@@ -20,7 +20,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     job_manager: PipelineJobs
     if resolved_settings.redis_url:
         job_manager = RedisPipelineJobs(
-            Redis.from_url(resolved_settings.redis_url, decode_responses=True),
+            Redis.from_url(resolved_settings.redis_url, decode_responses=True, socket_timeout=None),
             queue_name=resolved_settings.pipeline_queue_name,
             ttl_seconds=resolved_settings.pipeline_job_ttl_seconds,
         )
